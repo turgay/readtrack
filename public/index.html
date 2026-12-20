@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Okuma">
+<meta name="theme-color" content="#0f6b57">
+<title>Günlük okuma takibi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+/* Supabase projesi: QuranRead. Buradaki anahtar "publishable" anahtardır, sayfada
+   görünmesi sorun değildir; veriyi satır bazlı erişim kuralları korur.
+   service_role / secret anahtarı ASLA buraya yazma. */
+var SUPABASE_URL = 'https://abrpasmtozhehqdhsnoe.supabase.co';
+var SUPABASE_KEY = 'sb_publishable_6ZOjFzfazYG9KtDFs0fGcQ_ZTt_mQed';
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{--bg:#f3f6f3;--surface:#ffffff;--ink:#16231f;--muted:#5d6d67;--line:#d9e1dc;--accent:#0f6b57;--accent-soft:#dcefe8;--warn:#a8481f;--warn-soft:#f7e6dc;
+--display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;--body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1513;--surface:#16201d;--ink:#e5ece8;--muted:#93a39c;--line:#2a3833;--accent:#58c4a5;--accent-soft:#1c3a32;--warn:#e8915f;--warn-soft:#3a251a}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--body);padding:20px 16px 48px}
+main{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+#app{display:flex;flex-direction:column;gap:20px}
+[hidden]{display:none!important}
+h1,h2{font-family:var(--display);margin:0;text-wrap:balance}
+h2{font-size:1.05rem;font-weight:700}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px}
+h1{font-size:1.5rem;font-weight:700}
+#who{font-size:.85rem;color:var(--muted);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#status{font-size:.9rem;color:var(--muted);min-height:1.2em}
+#status.err{color:var(--warn);font-weight:600}
+.link{border:0;background:none;color:var(--accent);font-weight:600;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
+.primary{background:var(--accent);color:var(--surface);border:0;border-radius:10px;padding:10px 18px;font-weight:600}
+.primary:disabled{opacity:.5;cursor:default}
+.ghost{background:none;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-weight:600}
+.danger{background:var(--warn);color:var(--surface);border:0;border-radius:10px;padding:8px 14px;font-weight:600}
+#login p{margin:8px 0 16px;color:var(--muted)}
+
+.dayhead{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.dayhead .when{flex:1;min-width:0}
+.dayhead .tag{font-size:.75rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
+.dayhead .date{font-family:var(--display);font-weight:700;font-size:1.15rem}
+.nav{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:1.1rem;line-height:1}
+.nav:hover{border-color:var(--accent)}
+.tasks{display:flex;flex-direction:column;gap:8px}
+.task{border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.task .tmain{display:flex;align-items:center;gap:12px;padding:12px;cursor:pointer}
+.task input{width:24px;height:24px;accent-color:var(--accent);flex:none;margin:0}
+.task .tk{flex:1;min-width:0;display:flex;flex-direction:column}
+.task .tl{font-weight:600}
+.task .ts{font-size:.85rem;color:var(--muted)}
+.task .pg{font-family:var(--display);font-variant-numeric:tabular-nums;font-weight:700;font-size:1.7rem;line-height:1;white-space:nowrap}
+.task.on{background:var(--accent-soft);border-color:transparent}
+.task.on .pg{color:var(--accent)}
+.task.on .ts{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+.task .confirm{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-top:1px solid var(--line);font-size:.9rem;font-weight:600}
+.task .confirm span{flex:1;min-width:160px}
+.empty{color:var(--muted);padding:8px 0}
+.daysum{margin-top:12px;font-size:.9rem;color:var(--muted)}
+.daysum b{color:var(--ink)}
+
+#backlog{border-color:var(--warn)}
+#backlog h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{font-family:var(--body);font-size:.8rem;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--warn-soft);color:var(--warn)}
+.bday{margin-top:14px}
+.bday h3{margin:0 0 6px;font:600 .85rem var(--body);color:var(--muted)}
+#backlog .task .tmain{padding:8px 12px}
+#backlog .task .pg{font-size:1.25rem}
+
+.recent{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column}
+.recent li{display:flex;gap:12px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);font-size:.92rem}
+.recent time{font-variant-numeric:tabular-nums;font-weight:600;min-width:9.5em}
+.recent .what{flex:1;min-width:0}
+.recent .late{color:var(--warn);font-weight:600}
+.hint{font-size:.85rem;color:var(--muted);margin:6px 0 0}
+
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.tile{display:flex;flex-direction:column;gap:6px}
+.tile .k{font-size:.8rem;font-weight:600;color:var(--muted)}
+.tile .v{font-family:var(--display);font-weight:700;font-size:1.3rem;font-variant-numeric:tabular-nums;line-height:1.2}
+.tile .d{font-size:.85rem;color:var(--muted)}
+.bar{height:8px;border-radius:999px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:999px}
+
+.calhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.calhead h2{flex:1;text-align:center}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .wd{font-size:.72rem;font-weight:600;color:var(--muted);text-align:center;padding-bottom:2px}
+.cal button{aspect-ratio:1;min-height:36px;border-radius:9px;border:1px solid transparent;background:none;font-variant-numeric:tabular-nums;font-size:.9rem;padding:0}
+.cal button.full{background:var(--accent);color:var(--surface);font-weight:600}
+.cal button.part{background:linear-gradient(to top,var(--accent-soft) 50%,transparent 50%);border-color:var(--accent)}
+.cal button.miss{border:1px dashed var(--warn);color:var(--warn);font-weight:600}
+.cal button.out{color:var(--muted);opacity:.55}
+.cal button.today{box-shadow:0 0 0 2px var(--ink)}
+.cal button.sel{outline:2px solid var(--accent);outline-offset:1px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:.8rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:4px;display:inline-block;border:1px solid transparent}
+.legend .full{background:var(--accent)}
+.legend .part{background:linear-gradient(to top,var(--accent-soft) 50%,transparent 50%);border-color:var(--accent)}
+.legend .miss{border:1px dashed var(--warn)}
+
+details summary{cursor:pointer;font-family:var(--display);font-weight:700;font-size:1.05rem}
+fieldset{border:0;border-top:1px solid var(--line);margin:16px 0 0;padding:14px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+legend{font-weight:600;padding:0 8px 0 0;float:left;width:100%;margin-bottom:10px}
+fieldset p{grid-column:1/-1;margin:0;font-size:.85rem;color:var(--muted)}
+.f{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted)}
+.f input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
+.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+#setMsg{font-size:.9rem}
+#setMsg.err{color:var(--warn)}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>Günlük okuma</h1>
+  <div id="who" hidden><span id="email"></span><button class="link" id="signOut" type="button">Çıkış yap</button></div>
+</header>
+<div id="status" role="status">Yükleniyor…</div>
+
+<section class="card" id="login" hidden>
+  <h2>Giriş yap</h2>
+  <p>Okuma kayıtların hesabına bağlı tutulur. Hangi cihazdan girersen gir aynı işaretleri görürsün.</p>
+  <button class="primary" id="signIn" type="button">Google ile giriş yap</button>
+</section>
+
+<div id="app" hidden>
+
+<section class="card" aria-labelledby="dayDate">
+  <div class="dayhead">
+    <button class="nav" id="prevDay" type="button" aria-label="Önceki gün">‹</button>
+    <div class="when"><div class="tag" id="dayTag">Bugün</div><div class="date" id="dayDate"></div></div>
+    <button class="nav" id="nextDay" type="button" aria-label="Sonraki gün">›</button>
+  </div>
+  <div class="tasks" id="dayTasks"></div>
+  <div class="daysum" id="daySum"></div>
+</section>
+
+<section class="card" id="backlog" hidden>
+  <h2>Okunmayı bekleyenler <span class="pill" id="backCount"></span></h2>
+  <div id="backList"></div>
+</section>
+
+<section class="card" aria-labelledby="recentTitle">
+  <h2 id="recentTitle">Son işaretler</h2>
+  <p class="hint">Her işaretin kaydedildiği gün ve saat. Tanımadığın bir işaret görürsen satıra dokun, o günü açıp kaldır.</p>
+  <ul class="recent" id="recent"></ul>
+</section>
+
+<section aria-label="İlerleme" class="tiles" id="tiles"></section>
+
+<section class="card" aria-labelledby="calTitle">
+  <div class="calhead">
+    <button class="nav" id="prevMonth" type="button" aria-label="Önceki ay">‹</button>
+    <h2 id="calTitle"></h2>
+    <button class="nav" id="nextMonth" type="button" aria-label="Sonraki ay">›</button>
+  </div>
+  <div class="cal" id="cal"></div>
+  <div class="legend"><span><i class="full"></i>Hepsi okundu</span><span><i class="part"></i>Bir kısmı okundu</span><span><i class="miss"></i>Okunmadı</span></div>
+</section>
+
+<details class="card" id="settings">
+  <summary>Ayarlar</summary>
+  <form id="setForm" novalidate>
+    <fieldset>
+      <legend>Sabit sayfalar</legend>
+      <label class="f">Sayfalar (virgülle)<input id="fixPages" inputmode="numeric" autocomplete="off" placeholder="254, 408"></label>
+      <label class="f">Başlangıç<input id="fixFrom" type="date"></label>
+      <label class="f">Bitiş<input id="fixTo" type="date"></label>
+      <p>Dönem bitince yeni sayfaları ve yeni tarihleri buraya yaz. Eski dönemin kayıtları olduğu gibi kalır.</p>
+    </fieldset>
+    <fieldset>
+      <legend>Cüz sayfası</legend>
+      <label class="f"><span id="juzLabel">Bu ay cüzün kaçıncı sayfası</span><input id="juzN" type="number" min="1" max="20" inputmode="numeric"></label>
+      <p>Ayın günü cüz numarasıdır: 1'inde 1. cüz, 30'unda 30. cüz. Her cüz 20 sayfa sayılır, yani 12. sayfa için sırayla 12, 32, 52… okunur. Ayın 31'inde cüz okuması yoktur. Yeni ayda değer girmezsen önceki ayınki sürer.</p>
+    </fieldset>
+    <fieldset>
+      <legend>Sırayla ilerleyen iki sayfa</legend>
+      <label class="f">Plan başlangıç günü<input id="progFrom" type="date"></label>
+      <label class="f">O gün okunan ilk sayfa<input id="progPage" type="number" min="1" max="604" inputmode="numeric"></label>
+      <label class="f">Bu sayfaya gelince biter<input id="progStop" type="number" min="1" max="604" inputmode="numeric"></label>
+      <p>Günde iki sayfa ilerler, 604'ten sonra 1'e döner. Planı sonradan değiştirirsen başlangıç gününü o günün tarihi yap; önceki günlerin kayıtları bozulmaz.</p>
+    </fieldset>
+    <fieldset>
+      <legend>Takip</legend>
+      <label class="f">Takibin başladığı gün<input id="trackStart" type="date"></label>
+      <p>Bu günden önceki günler bekleyenler listesine girmez.</p>
+    </fieldset>
+    <div class="actions">
+      <button class="primary" id="saveBtn" type="submit">Ayarları kaydet</button>
+      <span id="setMsg" role="status"></span>
+    </div>
+  </form>
+</details>
+
+</div>
+</main>
+
+<script>
+/* LOGIC-START */
+var TOTAL = 604, PER = 2, JUZ_LEN = 20;
+var DEF = {
+  trackStart: '2026-12-20',
+  fixed: [{from: '2026-12-20', to: '2026-12-31', pages: [254, 408]}],
+  juz: {'2026-12': 12},
+  prog: [{from: '2026-12-20', page: 333, stop: 295}]
+};
+var cfg = JSON.parse(JSON.stringify(DEF));
+var ticks = {};   /* ticks[gün][anahtar] = işaretlenme zamanı (ISO) */
+
+function pad(n){ return (n < 10 ? '0' : '') + n; }
+function dn(s){ var a = s.split('-'); return Math.round(Date.UTC(+a[0], +a[1] - 1, +a[2]) / 864e5); }
+function ds(n){ return new Date(n * 864e5).toISOString().slice(0, 10); }
+function isD(s){ return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(dn(s)); }
+function okPage(p){ return Number.isInteger(p) && p >= 1 && p <= TOTAL; }
+function wrap(p){ return ((p - 1) % TOTAL + TOTAL) % TOTAL + 1; }
+function latest(list){ return list.reduce(function(a, b){ return !a || b.from >= a.from ? b : a; }, null); }
+
+function fixedFor(s){ return latest(cfg.fixed.filter(function(p){ return p.from <= s && s <= p.to; })); }
+function juzNFor(ym){
+  var k = Object.keys(cfg.juz).filter(function(m){ return m <= ym; }).sort().pop();
+  return k ? cfg.juz[k] : null;
+}
+function planFor(s){ return latest(cfg.prog.filter(function(p){ return p.from <= s; })); }
+function planTotal(pl){ return ((pl.stop - pl.page) % TOTAL + TOTAL) % TOTAL || TOTAL; }
+function planEnd(pl){ return dn(pl.from) + Math.ceil(planTotal(pl) / PER) - 1; }
+
+function tasksFor(s){
+  var out = [], fp = fixedFor(s), day = +s.slice(8), pl = planFor(s);
+  if (fp) fp.pages.forEach(function(p){
+    out.push({key: 'f_' + p, label: 'Sabit sayfa', sub: 'Her gün aynı sayfa', big: String(p)});
+  });
+  var N = juzNFor(s.slice(0, 7));
+  if (N && day <= 30) {
+    var pg = (day - 1) * JUZ_LEN + N;
+    out.push({key: 'j_' + pg, label: day + '. cüz', sub: 'Cüzün ' + N + '. sayfası', big: String(pg)});
+  }
+  if (pl) {
+    var before = PER * (dn(s) - dn(pl.from)), total = planTotal(pl);
+    if (before < total) {
+      var a = wrap(pl.page + before), cnt = Math.min(PER, total - before), b = wrap(a + cnt - 1);
+      out.push({key: 'p_' + a, label: 'Sıradaki sayfalar', sub: 'Günde ' + PER + ' sayfa ilerler', big: cnt > 1 ? a + '–' + b : String(a)});
+    }
+  }
+  return out;
+}
+function tickAt(s, key){ return (ticks[s] && ticks[s][key]) || null; }
+function isDone(s, key){ return !!tickAt(s, key); }
+function backlog(today){
+  var out = [], t = dn(today);
+  for (var n = dn(cfg.trackStart); n < t; n++) {
+    var s = ds(n), left = tasksFor(s).filter(function(x){ return !isDone(s, x.key); });
+    if (left.length) out.push({date: s, tasks: left});
+  }
+  return out;
+}
+/* LOGIC-END */
+
+var fmtLong = new Intl.DateTimeFormat('tr-TR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
+var fmtShort = new Intl.DateTimeFormat('tr-TR', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
+var fmtDayMonth = new Intl.DateTimeFormat('tr-TR', {weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC'});
+var fmtDM = new Intl.DateTimeFormat('tr-TR', {day: 'numeric', month: 'long', timeZone: 'UTC'});
+var fmtMonth = new Intl.DateTimeFormat('tr-TR', {month: 'long', year: 'numeric', timeZone: 'UTC'});
+var fmtClock = new Intl.DateTimeFormat('tr-TR', {hour: '2-digit', minute: '2-digit'});
+var fmtStamp = new Intl.DateTimeFormat('tr-TR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
+function f(fmt, s){ return fmt.format(new Date(dn(s) * 864e5)); }
+function localDay(d){ return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function todayStr(){ return localDay(new Date()); }
+function $(id){ return document.getElementById(id); }
+var KEY_RE = /^[fjp]_\d{1,3}$/;
+
+var today = todayStr(), view = today, calYM = today.slice(0, 7);
+var sb = null, user = null, loaded = false, pending = {}, confirmId = null, saving = false;
+
+function norm(c){
+  var o = {trackStart: isD(c.trackStart) ? c.trackStart : DEF.trackStart, fixed: [], juz: {}, prog: []};
+  (Array.isArray(c.fixed) ? c.fixed : []).forEach(function(p){
+    if (p && isD(p.from) && isD(p.to) && Array.isArray(p.pages)) {
+      var pg = p.pages.map(Number).filter(okPage);
+      if (pg.length) o.fixed.push({from: p.from, to: p.to, pages: pg});
+    }
+  });
+  Object.keys(c.juz && typeof c.juz === 'object' ? c.juz : {}).forEach(function(k){
+    var v = Number(c.juz[k]);
+    if (/^\d{4}-\d{2}$/.test(k) && Number.isInteger(v) && v >= 1 && v <= JUZ_LEN) o.juz[k] = v;
+  });
+  (Array.isArray(c.prog) ? c.prog : []).forEach(function(p){
+    if (p && isD(p.from) && okPage(Number(p.page)) && okPage(Number(p.stop))) o.prog.push({from: p.from, page: Number(p.page), stop: Number(p.stop)});
+  });
+  return o;
+}
+
+/* İşaret zamanı: okuma günüyle aynı günse yalnızca saat, değilse gün ve saat. */
+function stampText(at, s){
+  var d = new Date(at);
+  return 'İşaretlendi: ' + (localDay(d) === s ? fmtClock.format(d) : fmtStamp.format(d));
+}
+function row(s, t){
+  var id = s + '|' + t.key, at = tickAt(s, t.key), pend = pending[id], on = !!at || pend === 'tick', future = s > today;
+  var sub = t.sub;
+  if (pend) sub = 'Kaydediliyor…';
+  else if (at) sub = stampText(at, s);
+  else if (future) sub = 'İleri tarih işaretlenemez';
+  var h = '<div class="task' + (on ? ' on' : '') + '"><label class="tmain"><input type="checkbox" data-d="' + s + '" data-k="' + t.key + '"' +
+    (on ? ' checked' : '') + (pend || future || !loaded ? ' disabled' : '') + '>' +
+    '<span class="tk"><span class="tl">' + t.label + '</span><span class="ts">' + sub + '</span></span><span class="pg">' + t.big + '</span></label>';
+  if (confirmId === id && at) h += '<div class="confirm"><span>Bu işaret kaldırılsın mı?</span><button class="danger" type="button" data-un="' + id + '">İşareti kaldır</button><button class="ghost" type="button" data-cancel="1">Vazgeç</button></div>';
+  return h + '</div>';
+}
+function tile(k, v, d, pct){
+  return '<div class="card tile"><span class="k">' + k + '</span><span class="v">' + v + '</span>' +
+    (pct == null ? '' : '<div class="bar"><i style="width:' + Math.max(0, Math.min(100, pct)).toFixed(1) + '%"></i></div>') + '<span class="d">' + d + '</span></div>';
+}
+function keyLabel(s, key){
+  var t = tasksFor(s).filter(function(x){ return x.key === key; })[0], n = key.slice(2);
+  if (key[0] === 'f') return 'Sabit sayfa ' + n;
+  if (key[0] === 'j') return 'Cüz sayfası ' + n;
+  return 'Sıradaki sayfalar ' + (t ? t.big : n);
+}
+
+function renderDay(){
+  $('dayTag').innerHTML = view === today ? 'Bugün' : (view < today ? 'Geçmiş gün' : 'İleri tarih') + ' · <button class="link" id="goToday" type="button">Bugüne dön</button>';
+  $('dayDate').textContent = f(fmtLong, view);
+  var ts = tasksFor(view), html = ts.map(function(t){ return row(view, t); }).join('');
+  if (!fixedFor(view)) html += '<div class="empty">Bu gün için sabit sayfa belirlenmedi. <button class="link" id="openSet" type="button">Sabit sayfaları ayarla</button></div>';
+  if (!ts.length) html = '<div class="empty">Bu gün için planlı okuma yok.</div>' + html;
+  $('dayTasks').innerHTML = html;
+  var done = ts.filter(function(t){ return isDone(view, t.key); }).length;
+  $('daySum').innerHTML = ts.length ? (done === ts.length ? '<b>Bu günün okumaları tamam.</b>' : '<b>' + done + ' / ' + ts.length + '</b> okuma işaretlendi.') : '';
+}
+function renderBacklog(){
+  var b = backlog(today), n = b.reduce(function(a, x){ return a + x.tasks.length; }, 0);
+  $('backlog').hidden = !n;
+  if (!n) return;
+  $('backCount').textContent = n + ' okuma · ' + b.length + ' gün';
+  $('backList').innerHTML = b.map(function(x){
+    return '<div class="bday"><h3>' + f(fmtDayMonth, x.date) + '</h3><div class="tasks">' + x.tasks.map(function(t){ return row(x.date, t); }).join('') + '</div></div>';
+  }).join('');
+}
+function renderRecent(){
+  var all = [];
+  Object.keys(ticks).forEach(function(s){ Object.keys(ticks[s]).forEach(function(k){ all.push({day: s, key: k, at: ticks[s][k]}); }); });
+  all.sort(function(a, b){ return a.at < b.at ? 1 : -1; });
+  $('recent').innerHTML = all.length ? all.slice(0, 10).map(function(x){
+    var d = new Date(x.at), late = localDay(d) !== x.day;
+    return '<li><time datetime="' + x.at + '">' + fmtStamp.format(d) + '</time><span class="what">' + keyLabel(x.day, x.key) +
+      (late ? ' <span class="late">(' + f(fmtDM, x.day) + ' gününün okuması)</span>' : '') + '</span>' +
+      '<button class="link" type="button" data-goto="' + x.day + '">Günü aç</button></li>';
+  }).join('') : '<li><span class="what">Henüz işaret yok.</span></li>';
+}
+function renderTiles(){
+  var h = '', fp = fixedFor(today), day = +today.slice(8), N = juzNFor(today.slice(0, 7)), pl = planFor(today);
+  if (fp) {
+    var tot = dn(fp.to) - dn(fp.from) + 1, left = dn(fp.to) - dn(today) + 1;
+    h += tile('Sabit sayfalar', fp.pages.join(' · '), f(fmtShort, fp.to) + ' tarihine kadar, bugün dahil ' + left + ' gün', (tot - left) / tot * 100);
+  } else h += tile('Sabit sayfalar', 'Belirlenmedi', 'Yeni dönemi Ayarlar bölümünden gir', null);
+  if (N) h += tile('Cüz sayfası', day <= 30 ? day + ' / 30 cüz' : 'Bu ay tamam', 'Her cüzün ' + N + '. sayfası', Math.min(day, 30) / 30 * 100);
+  else h += tile('Cüz sayfası', 'Belirlenmedi', 'Sayfa sırasını Ayarlar bölümünden gir', null);
+  if (pl) {
+    var end = planEnd(pl), rem = end - dn(today) + 1, remPages = planTotal(pl) - PER * (dn(today) - dn(pl.from));
+    if (rem > 0) h += tile('İki sayfalık devir', (TOTAL - remPages) + ' / ' + TOTAL + ' sayfa', 'Bitiş ' + f(fmtShort, ds(end)) + ', bugün dahil ' + rem + ' gün', (TOTAL - remPages) / TOTAL * 100);
+    else h += tile('İki sayfalık devir', 'Tamamlandı', f(fmtShort, ds(end)) + ' günü bitti', 100);
+  } else h += tile('İki sayfalık devir', 'Belirlenmedi', 'Planı Ayarlar bölümünden gir', null);
+  $('tiles').innerHTML = h;
+}
+function renderCal(){
+  var y = +calYM.slice(0, 4), m = +calYM.slice(5), first = dn(calYM + '-01'), len = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  var lead = (new Date(first * 864e5).getUTCDay() + 6) % 7, h = '';
+  $('calTitle').textContent = f(fmtMonth, calYM + '-01');
+  ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'].forEach(function(w){ h += '<div class="wd">' + w + '</div>'; });
+  for (var i = 0; i < lead; i++) h += '<div></div>';
+  for (var d = 1; d <= len; d++) {
+    var s = calYM + '-' + pad(d), ts = tasksFor(s), done = ts.filter(function(t){ return isDone(s, t.key); }).length, c = '', lab = 'okuma yok';
+    if (s < cfg.trackStart || !ts.length) c = 'out';
+    else if (done === ts.length) { c = 'full'; lab = 'hepsi okundu'; }
+    else if (done) { c = 'part'; lab = done + ' / ' + ts.length + ' okundu'; }
+    else if (s < today) { c = 'miss'; lab = 'okunmadı'; }
+    else lab = 'planlı';
+    h += '<button type="button" data-goto="' + s + '" class="' + c + (s === today ? ' today' : '') + (s === view ? ' sel' : '') + '" aria-label="' + f(fmtShort, s) + ', ' + lab + '">' + d + '</button>';
+  }
+  $('cal').innerHTML = h;
+}
+function render(){ renderDay(); renderBacklog(); renderRecent(); renderTiles(); renderCal(); }
+function setStatus(t, err){ var e = $('status'); e.textContent = t || ''; e.className = err ? 'err' : ''; }
+
+/* ---------- Supabase ---------- */
+function loadAll(){
+  function page(from, acc){
+    return sb.from('reading_ticks').select('day,key,checked_at').order('day').order('key').range(from, from + 999).then(function(r){
+      if (r.error) throw r.error;
+      acc = acc.concat(r.data);
+      return r.data.length < 1000 ? acc : page(from + 1000, acc);
+    });
+  }
+  return Promise.all([
+    page(0, []),
+    sb.from('reading_config').select('data').maybeSingle().then(function(r){ if (r.error) throw r.error; return r.data; })
+  ]).then(function(res){
+    var next = {};
+    res[0].forEach(function(r){
+      if (!isD(r.day) || !KEY_RE.test(r.key)) return;
+      (next[r.day] = next[r.day] || {})[r.key] = r.checked_at;
+    });
+    ticks = next;
+    cfg = res[1] && res[1].data ? norm(res[1].data) : JSON.parse(JSON.stringify(DEF));
+    loaded = true; setStatus(''); render();
+    if ($('settings').open && !$('setForm').contains(document.activeElement)) fillForm();
+  }).catch(function(){
+    setStatus('Kayıtlar yüklenemedi. Bağlantını kontrol edip sayfayı yenile.', true);
+  });
+}
+function doTick(s, key){
+  var id = s + '|' + key;
+  if (pending[id] || s > today) return;
+  pending[id] = 'tick'; confirmId = null; render();
+  sb.from('reading_ticks').insert({day: s, key: key}).select('checked_at').single().then(function(r){
+    delete pending[id];
+    if (r.error) {
+      setStatus('İşaret kaydedilemedi, kutu boş bırakıldı. Bağlantını kontrol edip yeniden dene.', true);
+      render(); return loadAll();
+    }
+    (ticks[s] = ticks[s] || {})[key] = r.data.checked_at;
+    setStatus(''); render();
+  });
+}
+function doUntick(s, key){
+  var id = s + '|' + key;
+  if (pending[id]) return;
+  pending[id] = 'untick'; confirmId = null; render();
+  sb.from('reading_ticks').delete().eq('day', s).eq('key', key).then(function(r){
+    delete pending[id];
+    if (r.error) { setStatus('İşaret kaldırılamadı. Bağlantını kontrol edip yeniden dene.', true); render(); return; }
+    if (ticks[s]) { delete ticks[s][key]; if (!Object.keys(ticks[s]).length) delete ticks[s]; }
+    setStatus(''); render();
+  });
+}
+
+function fillForm(){
+  var fp = fixedFor(today) || latest(cfg.fixed), pl = planFor(today) || latest(cfg.prog), ym = today.slice(0, 7);
+  $('fixPages').value = fp ? fp.pages.join(', ') : '';
+  $('fixFrom').value = fp ? fp.from : today;
+  $('fixTo').value = fp ? fp.to : '';
+  $('juzLabel').textContent = f(fmtMonth, ym + '-01') + ' için cüzün kaçıncı sayfası';
+  $('juzN').value = juzNFor(ym) || '';
+  $('progFrom').value = pl ? pl.from : today;
+  $('progPage').value = pl ? pl.page : '';
+  $('progStop').value = pl ? pl.stop : '';
+  $('trackStart').value = cfg.trackStart;
+}
+function msg(t, err){ var e = $('setMsg'); e.textContent = t; e.className = err ? 'err' : ''; }
+function saveSettings(ev){
+  ev.preventDefault();
+  if (!loaded || saving || !user) return;
+  var pages = $('fixPages').value.split(/[^0-9]+/).filter(Boolean).map(Number);
+  var ff = $('fixFrom').value, ft = $('fixTo').value, jn = Number($('juzN').value);
+  var pf = $('progFrom').value, pp = Number($('progPage').value), ps = Number($('progStop').value), tsv = $('trackStart').value;
+  if (!pages.length || !pages.every(okPage)) return msg('Sabit sayfalar 1 ile 604 arasında olmalı, örnek: 254, 408.', true);
+  if (!isD(ff) || !isD(ft) || ft < ff) return msg('Sabit sayfalar için başlangıç ve bitiş tarihini gir; bitiş başlangıçtan önce olamaz.', true);
+  if (!Number.isInteger(jn) || jn < 1 || jn > JUZ_LEN) return msg('Cüz içi sayfa sırası 1 ile 20 arasında olmalı.', true);
+  if (!isD(pf) || !okPage(pp) || !okPage(ps)) return msg('İlerleyen plan için tarih ve 1 ile 604 arasında iki sayfa numarası gir.', true);
+  if (!isD(tsv)) return msg('Takibin başladığı günü gir.', true);
+  var next = JSON.parse(JSON.stringify(cfg));
+  next.trackStart = tsv;
+  next.fixed = next.fixed.filter(function(p){ return p.from !== ff; }).concat([{from: ff, to: ft, pages: pages}]);
+  next.juz[today.slice(0, 7)] = jn;
+  next.prog = next.prog.filter(function(p){ return p.from !== pf; }).concat([{from: pf, page: pp, stop: ps}]);
+  saving = true; $('saveBtn').disabled = true; msg('Kaydediliyor…');
+  sb.from('reading_config').upsert({user_id: user.id, data: next, updated_at: new Date().toISOString()}).then(function(r){
+    saving = false; $('saveBtn').disabled = false;
+    if (r.error) return msg('Kaydedilemedi. Bağlantını kontrol edip yeniden dene.', true);
+    cfg = next; msg('Kaydedildi.'); render();
+  });
+}
+
+document.addEventListener('change', function(e){
+  var t = e.target;
+  if (!t || !t.dataset || !t.dataset.k) return;
+  if (t.checked) doTick(t.dataset.d, t.dataset.k);
+  else { t.checked = true; confirmId = t.dataset.d + '|' + t.dataset.k; render(); }   /* kaldırma onay ister */
+});
+document.addEventListener('click', function(e){
+  var t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.un) { var p = t.dataset.un.split('|'); doUntick(p[0], p[1]); }
+  else if (t.dataset.cancel) { confirmId = null; render(); }
+  else if (t.dataset.goto) { view = t.dataset.goto; calYM = view.slice(0, 7); confirmId = null; render(); if (t.closest('.recent')) window.scrollTo({top: 0}); }
+  else if (t.id === 'goToday') { view = today; calYM = today.slice(0, 7); render(); }
+  else if (t.id === 'openSet') { $('settings').open = true; $('fixPages').focus(); }
+  else if (t.id === 'prevDay' || t.id === 'nextDay') { view = ds(dn(view) + (t.id === 'nextDay' ? 1 : -1)); calYM = view.slice(0, 7); confirmId = null; render(); }
+  else if (t.id === 'prevMonth' || t.id === 'nextMonth') {
+    var y = +calYM.slice(0, 4), m = +calYM.slice(5) + (t.id === 'nextMonth' ? 1 : -1);
+    if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; }
+    calYM = y + '-' + pad(m); renderCal();
+  }
+  else if (t.id === 'signIn') {
+    sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + location.pathname}}).then(function(r){
+      if (r.error) setStatus('Giriş başlatılamadı: Supabase tarafında Google girişi açık mı kontrol et.', true);
+    });
+  }
+  else if (t.id === 'signOut') sb.auth.signOut();
+});
+$('settings').addEventListener('toggle', function(){ if ($('settings').open) { fillForm(); msg(''); } });
+$('setForm').addEventListener('submit', saveSettings);
+document.addEventListener('visibilitychange', function(){
+  if (document.hidden) return;
+  var t = todayStr();
+  if (t !== today) { if (view === today) { view = t; calYM = t.slice(0, 7); } today = t; }
+  if (user) loadAll(); else render();   /* sekmeye dönünce başka cihazdaki işaretleri de al */
+});
+
+function onSession(session){
+  var u = session ? session.user : null;
+  if (u && user && u.id === user.id) return;
+  user = u; loaded = false; ticks = {}; pending = {}; confirmId = null;
+  $('login').hidden = !!u; $('app').hidden = !u; $('who').hidden = !u;
+  $('email').textContent = u ? (u.email || '') : '';
+  if (u) { setStatus('Kayıtlar yükleniyor…'); render(); loadAll(); }
+  else setStatus('');
+}
+(function boot(){
+  if (!window.supabase || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(SUPABASE_URL) || /PROJE-KODUN/.test(SUPABASE_URL) || /PUBLISHABLE-ANAHTARIN/.test(SUPABASE_KEY)) {
+    setStatus(window.supabase ? 'Kurulum eksik: index.html dosyasının başındaki SUPABASE_URL ve SUPABASE_KEY satırlarını doldur.' : 'Supabase kitaplığı yüklenemedi. Bağlantını kontrol edip sayfayı yenile.', true);
+    return;
+  }
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  sb.auth.onAuthStateChange(function(event, session){ setTimeout(function(){ onSession(session); }, 0); });
+  sb.auth.getSession().then(function(r){ onSession(r.data ? r.data.session : null); });
+})();
+</script>
+</body>
+</html>
