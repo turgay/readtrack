@@ -94,30 +94,45 @@ h1{font-size:1.5rem;font-weight:700}
 .bar{height:8px;border-radius:999px;background:var(--line);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--accent);border-radius:999px}
 
-.calhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.calhead h2{flex:1;text-align:center}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-.cal .wd{font-size:.72rem;font-weight:600;color:var(--muted);text-align:center;padding-bottom:2px}
-.cal button{aspect-ratio:1;min-height:36px;border-radius:9px;border:1px solid transparent;background:none;font-variant-numeric:tabular-nums;font-size:.9rem;padding:0}
-.cal button.full{background:var(--accent);color:var(--surface);font-weight:600}
-.cal button.part{background:linear-gradient(to top,var(--accent-soft) 50%,transparent 50%);border-color:var(--accent)}
-.cal button.miss{border:1px dashed var(--warn);color:var(--warn);font-weight:600}
-.cal button.out{color:var(--muted);opacity:.55}
-.cal button.today{box-shadow:0 0 0 2px var(--ink)}
-.cal button.sel{outline:2px solid var(--accent);outline-offset:1px}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:.8rem;color:var(--muted)}
-.legend span{display:inline-flex;align-items:center;gap:6px}
-.legend i{width:14px;height:14px;border-radius:4px;display:inline-block;border:1px solid transparent}
-.legend .full{background:var(--accent)}
-.legend .part{background:linear-gradient(to top,var(--accent-soft) 50%,transparent 50%);border-color:var(--accent)}
-.legend .miss{border:1px dashed var(--warn)}
+.fr{padding:14px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.fr:first-child{border-top:0;padding-top:10px}
+.fr:last-child{padding-bottom:0}
+.frh{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.frh h3{margin:0;font:600 1rem var(--body);min-width:0;overflow-wrap:anywhere}
+.frh .sub{font-size:.85rem;color:var(--muted)}
+.frn{text-align:right;flex:none}
+.frn small{display:block;font-size:.75rem;color:var(--muted)}
+.frn b{font-family:var(--display);font-variant-numeric:tabular-nums;font-size:1.7rem;line-height:1.05}
+.frc{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.frc label{font-size:.85rem;color:var(--muted)}
+.frc input{font:inherit;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:5.5em;height:44px}
+.step{min-width:46px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-variant-numeric:tabular-nums}
+.step:hover:not(:disabled){border-color:var(--accent)}
+.step:disabled,.ghost:disabled{opacity:.45;cursor:default}
+.frc .primary{min-height:44px}
+.frc .one{flex:1 0 100%;font-size:1.1rem}
+.steps{display:flex;gap:8px;flex:1 1 210px}
+.steps .step{flex:1}
+.frc label{flex:1}
+.frc [data-fsave].primary{flex:1 1 200px}
+.frl{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;font-size:.88rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.frm{font-size:.88rem;color:var(--warn);font-weight:600}
+.ask{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.9rem;font-weight:600}
+.ask span{flex:1;min-width:160px}
+#freeDone{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+#freeDone summary{font:600 .95rem var(--body)}
 
+.fset{border-top:1px solid var(--line);margin-top:20px;padding-top:14px}
+.fset h3{margin:0 0 4px;font:600 1rem var(--body)}
+.fset form{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;align-items:end;padding:12px 0;border-top:1px solid var(--line)}
+.fset form>.wide{grid-column:1/-1}
+.fset .hint+form{margin-top:10px}
 details summary{cursor:pointer;font-family:var(--display);font-weight:700;font-size:1.05rem}
 fieldset{border:0;border-top:1px solid var(--line);margin:16px 0 0;padding:14px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 legend{font-weight:600;padding:0 8px 0 0;float:left;width:100%;margin-bottom:10px}
 fieldset p{grid-column:1/-1;margin:0;font-size:.85rem;color:var(--muted)}
 .f{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted)}
-.f input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
+.f input,.f select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
 .actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
 #setMsg{font-size:.9rem}
 #setMsg.err{color:var(--warn)}
@@ -155,23 +170,20 @@ fieldset p{grid-column:1/-1;margin:0;font-size:.85rem;color:var(--muted)}
   <div id="backList"></div>
 </section>
 
+<section class="card" id="free" aria-labelledby="freeTitle">
+  <h2 id="freeTitle">Serbest okumalar</h2>
+  <p class="hint">Günü ve tarihi yok; okudukça kaldığın yeri kaydet.</p>
+  <div id="freeList"></div>
+  <details id="freeDone" hidden><summary id="freeDoneSum"></summary><div id="freeDoneList"></div></details>
+</section>
+
 <section class="card" aria-labelledby="recentTitle">
   <h2 id="recentTitle">Son işaretler</h2>
-  <p class="hint">Her işaretin kaydedildiği gün ve saat. Tanımadığın bir işaret görürsen satıra dokun, o günü açıp kaldır.</p>
+  <p class="hint">Her işaretin kaydedildiği gün ve saat. Tanımadığın bir işaret görürsen “Günü aç” ile o güne gidip kaldır.</p>
   <ul class="recent" id="recent"></ul>
 </section>
 
 <section aria-label="İlerleme" class="tiles" id="tiles"></section>
-
-<section class="card" aria-labelledby="calTitle">
-  <div class="calhead">
-    <button class="nav" id="prevMonth" type="button" aria-label="Önceki ay">‹</button>
-    <h2 id="calTitle"></h2>
-    <button class="nav" id="nextMonth" type="button" aria-label="Sonraki ay">›</button>
-  </div>
-  <div class="cal" id="cal"></div>
-  <div class="legend"><span><i class="full"></i>Hepsi okundu</span><span><i class="part"></i>Bir kısmı okundu</span><span><i class="miss"></i>Okunmadı</span></div>
-</section>
 
 <details class="card" id="settings">
   <summary>Ayarlar</summary>
@@ -205,6 +217,11 @@ fieldset p{grid-column:1/-1;margin:0;font-size:.85rem;color:var(--muted)}
       <span id="setMsg" role="status"></span>
     </div>
   </form>
+  <div class="fset">
+    <h3>Serbest okumalar</h3>
+    <p class="hint">Ad ve bitişi istediğin zaman değiştirebilirsin. Başlangıç sayfası, ilk kayıttan sonra değişmez.</p>
+    <div id="freeSet"></div>
+  </div>
 </details>
 
 </div>
@@ -268,6 +285,17 @@ function backlog(today){
   }
   return out;
 }
+
+/* Serbest okumalar: konum, kayıtların ulaştığı en son numaradır. */
+var frees = [], entries = {};   /* entries[okuma] = [{id, from_no, to_no, logged_at}] (sıralı) */
+function freeById(id){ return frees.filter(function(r){ return r.id === id; })[0] || null; }
+function freeState(id){
+  var r = freeById(id), es = entries[id] || [], top = es[es.length - 1] || null;
+  var last = top ? top.to_no : r.start_no - 1, total = r.end_no - r.start_no + 1;
+  var done = Math.min(total, Math.max(0, last - r.start_no + 1));
+  return {r: r, top: top, last: last, total: total, done: done, left: total - done, finished: done >= total};
+}
+function rng(a, b){ return a === b ? String(a) : a + '–' + b; }
 /* LOGIC-END */
 
 var fmtLong = new Intl.DateTimeFormat('tr-TR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
@@ -283,7 +311,7 @@ function todayStr(){ return localDay(new Date()); }
 function $(id){ return document.getElementById(id); }
 var KEY_RE = /^[fjp]_\d{1,3}$/;
 
-var today = todayStr(), view = today, calYM = today.slice(0, 7);
+var today = todayStr(), view = today;
 var sb = null, user = null, loaded = false, pending = {}, confirmId = null, saving = false;
 
 function norm(c){
@@ -305,6 +333,7 @@ function norm(c){
 }
 
 /* İşaret zamanı: okuma günüyle aynı günse yalnızca saat, değilse gün ve saat. */
+function esc(t){ return String(t).replace(/[&<>"']/g, function(c){ return '&#' + c.charCodeAt(0) + ';'; }); }
 function stampText(at, s){
   var d = new Date(at);
   return 'İşaretlendi: ' + (localDay(d) === s ? fmtClock.format(d) : fmtStamp.format(d));
@@ -354,9 +383,20 @@ function renderBacklog(){
 function renderRecent(){
   var all = [];
   Object.keys(ticks).forEach(function(s){ Object.keys(ticks[s]).forEach(function(k){ all.push({day: s, key: k, at: ticks[s][k]}); }); });
-  all.sort(function(a, b){ return a.at < b.at ? 1 : -1; });
+  frees.forEach(function(r){
+    var byDay = {};
+    (entries[r.id] || []).forEach(function(e){
+      var d = localDay(new Date(e.logged_at)), g = byDay[d];
+      if (!g) all.push(byDay[d] = {free: r, a: e.from_no, b: e.to_no, at: e.logged_at});
+      else { g.b = e.to_no; g.at = e.logged_at; }
+    });
+  });
+  all.sort(function(a, b){ return new Date(b.at) - new Date(a.at); });
   $('recent').innerHTML = all.length ? all.slice(0, 10).map(function(x){
-    var d = new Date(x.at), late = localDay(d) !== x.day;
+    var d = new Date(x.at);
+    if (x.free) return '<li><time datetime="' + esc(x.at) + '">' + fmtStamp.format(d) + '</time><span class="what">' + esc(x.free.title) + ': ' +
+      (x.free.kind === 'count' ? (x.b - x.a + 1) + ' kez (toplam ' + x.b + ')' : 'sayfa ' + rng(x.a, x.b)) + '</span></li>';
+    var late = localDay(d) !== x.day;
     return '<li><time datetime="' + x.at + '">' + fmtStamp.format(d) + '</time><span class="what">' + keyLabel(x.day, x.key) +
       (late ? ' <span class="late">(' + f(fmtDM, x.day) + ' gününün okuması)</span>' : '') + '</span>' +
       '<button class="link" type="button" data-goto="' + x.day + '">Günü aç</button></li>';
@@ -377,38 +417,162 @@ function renderTiles(){
   } else h += tile('İki sayfalık devir', 'Belirlenmedi', 'Planı Ayarlar bölümünden gir', null);
   $('tiles').innerHTML = h;
 }
-function renderCal(){
-  var y = +calYM.slice(0, 4), m = +calYM.slice(5), first = dn(calYM + '-01'), len = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  var lead = (new Date(first * 864e5).getUTCDay() + 6) % 7, h = '';
-  $('calTitle').textContent = f(fmtMonth, calYM + '-01');
-  ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'].forEach(function(w){ h += '<div class="wd">' + w + '</div>'; });
-  for (var i = 0; i < lead; i++) h += '<div></div>';
-  for (var d = 1; d <= len; d++) {
-    var s = calYM + '-' + pad(d), ts = tasksFor(s), done = ts.filter(function(t){ return isDone(s, t.key); }).length, c = '', lab = 'okuma yok';
-    if (s < cfg.trackStart || !ts.length) c = 'out';
-    else if (done === ts.length) { c = 'full'; lab = 'hepsi okundu'; }
-    else if (done) { c = 'part'; lab = done + ' / ' + ts.length + ' okundu'; }
-    else if (s < today) { c = 'miss'; lab = 'okunmadı'; }
-    else lab = 'planlı';
-    h += '<button type="button" data-goto="' + s + '" class="' + c + (s === today ? ' today' : '') + (s === view ? ' sel' : '') + '" aria-label="' + f(fmtShort, s) + ', ' + lab + '">' + d + '</button>';
-  }
-  $('cal').innerHTML = h;
-}
-function render(){ renderDay(); renderBacklog(); renderRecent(); renderTiles(); renderCal(); }
+function render(){ renderDay(); renderBacklog(); renderRecent(); renderTiles(); renderFree(); }
 function setStatus(t, err){ var e = $('status'); e.textContent = t || ''; e.className = err ? 'err' : ''; }
+
+/* ---------- Serbest okumalar ---------- */
+var drafts = {}, freeMsg = {}, freeBusy = {}, freeVer = 0;
+
+function draftOf(st){   /* kaydedilmemiş giriş; geçersizse null */
+  var v = drafts[st.r.id];
+  if (v == null || v === '') return null;
+  v = Number(v);
+  if (st.r.kind === 'count') v += st.last;
+  return Number.isInteger(v) && v > st.last && v <= st.r.end_no ? v : null;
+}
+function saveLabel(st){
+  var d = draftOf(st);
+  if (st.r.kind === 'count') return 'Ekle';
+  return d ? rng(st.last + 1, d) + ' kaydet (' + (d - st.last) + ' sayfa)' : 'Kaydet';
+}
+function freeCard(r){
+  var st = freeState(r.id), cnt = r.kind === 'count', busy = !!freeBusy[r.id] || !loaded, dis = busy ? ' disabled' : '', id = r.id;
+  var h = '<div class="fr"><div class="frh"><div><h3>' + esc(r.title) + '</h3><div class="sub">' +
+    (cnt ? st.left + ' kez kaldı' : 'Sayfa ' + rng(r.start_no, r.end_no) + ' · ' + st.left + ' sayfa kaldı') + '</div></div><div class="frn">' +
+    (st.finished ? '<small>Okunan</small><b>' + st.done + '</b>' : cnt ? '<small>Okunan</small><b>' + st.done + '</b> / ' + st.total : '<small>Sıradaki sayfa</small><b>' + (st.last + 1) + '</b>') + '</div></div>' +
+    '<div class="bar" role="img" aria-label="' + st.done + ' / ' + st.total + '"><i style="width:' + (st.done / st.total * 100).toFixed(1) + '%"></i></div>';
+  if (!st.finished) {
+    var val = drafts[id] == null ? '' : esc(drafts[id]);
+    if (cnt) h += '<div class="frc"><button class="primary one" type="button" data-fone="' + id + '"' + dis + '>+1 okudum</button>' +
+      '<label for="fi-' + id + '">Birden fazla ekle</label><input id="fi-' + id + '" data-fi="' + id + '" type="number" inputmode="numeric" min="1" max="' + st.left + '" value="' + val + '"' + dis + '>';
+    else h += '<div class="frc"><label for="fi-' + id + '">Son okuduğum sayfa</label><input id="fi-' + id + '" data-fi="' + id + '" type="number" inputmode="numeric" min="' + (st.last + 1) + '" max="' + r.end_no + '" value="' + val + '"' + dis + '>' +
+      '<div class="steps">' + [1, 2, 5, 10].map(function(n){ return '<button class="step" type="button" data-fstep="' + n + '" data-id="' + id + '"' + dis + '>+' + n + '</button>'; }).join('') + '</div>';
+    h += '<button class="' + (cnt ? 'ghost' : 'primary') + '" type="button" id="fs-' + id + '" data-fsave="' + id + '"' + (busy || !draftOf(st) ? ' disabled' : '') + '>' + saveLabel(st) + '</button></div>';
+  }
+  if (freeBusy[id]) h += '<div class="frl">Kaydediliyor…</div>';
+  else if (st.top) {
+    var what = cnt ? (st.top.to_no - st.top.from_no + 1) + ' kez' : 'sayfa ' + rng(st.top.from_no, st.top.to_no), when = fmtStamp.format(new Date(st.top.logged_at));
+    if (confirmId === 'free:' + id) h += '<div class="ask"><span>Son kayıt (' + what + ', ' + when + ') geri alınsın mı?</span><button class="danger" type="button" data-fundo="' + id + '">Geri al</button><button class="ghost" type="button" data-cancel="1">Vazgeç</button></div>';
+    else h += '<div class="frl"><span>Son kayıt: ' + what + ' · ' + when + '</span><button class="link" type="button" data-fask="free:' + id + '">Geri al</button></div>';
+  }
+  if (freeMsg[id]) h += '<div class="frm" role="alert">' + freeMsg[id] + '</div>';
+  return h + '</div>';
+}
+function renderFree(){
+  var a = document.activeElement, fid = a && a.dataset && a.dataset.fi ? a.id : null;
+  var open = frees.filter(function(r){ return !freeState(r.id).finished; }), done = frees.filter(function(r){ return freeState(r.id).finished; });
+  $('freeList').innerHTML = open.map(freeCard).join('') || '<div class="empty">' + (!loaded ? 'Yükleniyor…' : frees.length ? 'Hepsi tamamlandı.' : 'Henüz serbest okuma yok. Ayarlar bölümünden ekleyebilirsin.') + '</div>';
+  $('freeDone').hidden = !done.length;
+  $('freeDoneSum').textContent = 'Tamamlananlar (' + done.length + ')';
+  $('freeDoneList').innerHTML = done.map(freeCard).join('');
+  if (fid && $(fid)) $(fid).focus();
+}
+function freeStep(id, n){
+  var st = freeState(id), cur = draftOf(st) || st.last;
+  drafts[id] = String(Math.min(st.r.end_no, cur + n)); freeMsg[id] = ''; renderFree();
+}
+function freeSave(id){ var to = draftOf(freeState(id)); if (to) freeAdd(id, to); }
+function freeAdd(id, to){
+  var st = freeState(id);
+  if (freeBusy[id] || !loaded || to <= st.last || to > st.r.end_no) return;
+  freeBusy[id] = true; freeMsg[id] = ''; confirmId = null; renderFree();
+  sb.from('free_entries').insert({reading_id: id, from_no: st.last + 1, to_no: to}).select('id,from_no,to_no,logged_at').single().then(function(r){
+    delete freeBusy[id]; freeVer++;
+    if (r.error) {
+      /* 23505: bu ilerleme başka bir cihazdan zaten yazılmış */
+      freeMsg[id] = r.error.code === '23505' ? 'Bu okuma başka bir cihazda ilerlemiş. Güncel durumu kontrol edip yeniden kaydet.' : 'Kaydedilemedi. Bağlantını kontrol edip yeniden dene.';
+      if (r.error.code === '23505') delete drafts[id];
+      render(); return loadAll();
+    }
+    (entries[id] = entries[id] || []).push(r.data); delete drafts[id];
+    render();
+  });
+}
+function freeUndo(id){
+  var st = freeState(id);
+  if (freeBusy[id] || !st.top) return;
+  freeBusy[id] = true; freeMsg[id] = ''; confirmId = null; renderFree();
+  sb.from('free_entries').delete().eq('id', st.top.id).then(function(r){
+    delete freeBusy[id]; freeVer++;
+    if (r.error) freeMsg[id] = 'Geri alınamadı. Bağlantını kontrol edip yeniden dene.';
+    else entries[id] = entries[id].filter(function(e){ return e.id !== st.top.id; });
+    delete drafts[id]; render();
+  });
+}
+
+/* Ayarlar içindeki liste */
+function fld(lab, name, val, attr){ return '<label class="f">' + lab + '<input name="' + name + '" value="' + esc(val) + '" ' + (attr || '') + '></label>'; }
+var NUM = 'type="number" inputmode="numeric" min="1" max="100000"';
+function renderFreeSet(note, err){
+  $('freeSet').innerHTML = frees.map(function(r){
+    var st = freeState(r.id), del = confirmId === 'del:' + r.id;
+    return '<form data-fedit="' + r.id + '" novalidate>' + '<div class="wide">' + fld('Ad', 'title', r.title, 'maxlength="80" autocomplete="off"') + '</div>' +
+      (r.kind === 'pages' ? fld('İlk sayfa', 'start', r.start_no, NUM + (st.top ? ' disabled' : '')) + fld('Son sayfa', 'end', r.end_no, NUM) : fld('Kaç kez', 'end', r.end_no, NUM)) +
+      (del ? '<div class="ask wide"><span>Bu okuma ve bütün kayıtları silinsin mi? Geri alınamaz.</span><button class="danger" type="button" data-fdel="' + r.id + '">Sil</button><button class="ghost" type="button" data-fdelno="1">Vazgeç</button></div>'
+           : '<div class="wide frl"><button class="ghost" type="submit">Kaydet</button><button class="link" type="button" data-fdelask="' + r.id + '">Sil</button></div>') + '</form>';
+  }).join('') + '<form id="freeNew" novalidate><div class="wide">' + fld('Yeni okuma adı', 'title', '', 'maxlength="80" autocomplete="off"') + '</div>' +
+    '<label class="f">Tür<select name="kind"><option value="pages">Sayfa aralığı</option><option value="count">Tekrar sayısı</option></select></label>' +
+    fld('İlk sayfa', 'start', '', NUM) + fld('Son sayfa', 'end', '', NUM) + '<div class="wide"><button class="primary" type="submit">Ekle</button></div></form>' +
+    '<div id="freeSetMsg" role="status" class="' + (err ? 'frm' : 'hint') + '">' + (note || '') + '</div>';
+}
+function freeSetMsg(t, err){ var e = $('freeSetMsg'); e.textContent = t; e.className = err ? 'frm' : 'hint'; }
+function freeForm(ev){
+  var fm = ev.target, id = fm.dataset.fedit;
+  if (!id && fm.id !== 'freeNew') return;
+  ev.preventDefault();
+  if (!loaded || freeBusy.set) return;
+  var r = id ? freeById(id) : null, kind = r ? r.kind : fm.elements.kind.value, st = r ? freeState(id) : null;
+  var title = fm.elements.title.value.trim(), end = Number(fm.elements.end.value), start = kind === 'count' ? 1 : Number(fm.elements.start.value);
+  if (!title) return freeSetMsg('Okumaya bir ad ver.', true);
+  if (![start, end].every(function(n){ return Number.isInteger(n) && n >= 1 && n <= 100000; }) || end < start) return freeSetMsg(kind === 'count' ? 'Kaç kez okunacağını gir.' : 'İlk ve son sayfayı gir; son sayfa ilkinden küçük olamaz.', true);
+  if (st && st.top && end < st.last) return freeSetMsg('Bitiş, kaydettiğin son yerden (' + st.last + ') küçük olamaz.', true);
+  var q = r ? sb.from('free_readings').update({title: title, start_no: start, end_no: end}).eq('id', id) : sb.from('free_readings').insert({title: title, kind: kind, start_no: start, end_no: end});
+  freeBusy.set = true; freeSetMsg('Kaydediliyor…');
+  q.select('id,title,kind,start_no,end_no').single().then(function(res){
+    delete freeBusy.set; freeVer++;
+    if (res.error) return freeSetMsg('Kaydedilemedi. Bağlantını kontrol edip yeniden dene.', true);
+    if (r) frees = frees.map(function(x){ return x.id === id ? res.data : x; }); else frees.push(res.data);
+    render(); renderFreeSet(r ? 'Kaydedildi.' : 'Eklendi.');
+  });
+}
+function freeDelete(id){
+  if (freeBusy.set) return;
+  freeBusy.set = true;
+  sb.from('free_readings').delete().eq('id', id).then(function(r){
+    delete freeBusy.set; freeVer++; confirmId = null;
+    if (r.error) return renderFreeSet('Silinemedi. Bağlantını kontrol edip yeniden dene.', true);
+    frees = frees.filter(function(x){ return x.id !== id; }); delete entries[id]; delete drafts[id];
+    render(); renderFreeSet('Silindi.');
+  });
+}
+document.addEventListener('submit', freeForm);
+document.addEventListener('input', function(e){
+  var id = e.target.dataset && e.target.dataset.fi;
+  if (id) {   /* yazarken kutuyu yeniden çizme, yalnızca düğmeyi güncelle */
+    drafts[id] = e.target.value;
+    var st = freeState(id), b = $('fs-' + id); b.disabled = !draftOf(st) || !!freeBusy[id]; b.textContent = saveLabel(st);
+  } else if (e.target.name === 'kind') {
+    var c = e.target.value === 'count', fm = e.target.form;
+    fm.elements.start.closest('label').hidden = c;
+    fm.elements.end.closest('label').firstChild.data = c ? 'Kaç kez' : 'Son sayfa';
+  }
+});
 
 /* ---------- Supabase ---------- */
 function loadAll(){
-  function page(from, acc){
-    return sb.from('reading_ticks').select('day,key,checked_at').order('day').order('key').range(from, from + 999).then(function(r){
+  var ver = freeVer;
+  function all(q, from, acc){
+    return q().range(from, from + 999).then(function(r){
       if (r.error) throw r.error;
       acc = acc.concat(r.data);
-      return r.data.length < 1000 ? acc : page(from + 1000, acc);
+      return r.data.length < 1000 ? acc : all(q, from + 1000, acc);
     });
   }
   return Promise.all([
-    page(0, []),
-    sb.from('reading_config').select('data').maybeSingle().then(function(r){ if (r.error) throw r.error; return r.data; })
+    all(function(){ return sb.from('reading_ticks').select('day,key,checked_at').order('day').order('key'); }, 0, []),
+    sb.from('reading_config').select('data').maybeSingle().then(function(r){ if (r.error) throw r.error; return r.data; }),
+    all(function(){ return sb.from('free_readings').select('id,title,kind,start_no,end_no').order('created_at').order('id'); }, 0, []),
+    all(function(){ return sb.from('free_entries').select('id,reading_id,from_no,to_no,logged_at').order('reading_id').order('from_no'); }, 0, [])
   ]).then(function(res){
     var next = {};
     res[0].forEach(function(r){
@@ -417,8 +581,14 @@ function loadAll(){
     });
     ticks = next;
     cfg = res[1] && res[1].data ? norm(res[1].data) : JSON.parse(JSON.stringify(DEF));
+    if (ver === freeVer && !Object.keys(freeBusy).length) {   /* yükleme sürerken kayıt yapıldıysa eski listeyi yazma */
+      var es = {};
+      res[3].forEach(function(e){ (es[e.reading_id] = es[e.reading_id] || []).push(e); });
+      frees = res[2]; entries = es;
+    }
     loaded = true; setStatus(''); render();
     if ($('settings').open && !$('setForm').contains(document.activeElement)) fillForm();
+    if ($('settings').open && !$('freeSet').contains(document.activeElement)) renderFreeSet();
   }).catch(function(){
     setStatus('Kayıtlar yüklenemedi. Bağlantını kontrol edip sayfayı yenile.', true);
   });
@@ -496,15 +666,18 @@ document.addEventListener('click', function(e){
   var t = e.target.closest('button'); if (!t) return;
   if (t.dataset.un) { var p = t.dataset.un.split('|'); doUntick(p[0], p[1]); }
   else if (t.dataset.cancel) { confirmId = null; render(); }
-  else if (t.dataset.goto) { view = t.dataset.goto; calYM = view.slice(0, 7); confirmId = null; render(); if (t.closest('.recent')) window.scrollTo({top: 0}); }
-  else if (t.id === 'goToday') { view = today; calYM = today.slice(0, 7); render(); }
+  else if (t.dataset.goto) { view = t.dataset.goto; confirmId = null; render(); window.scrollTo({top: 0}); }
+  else if (t.id === 'goToday') { view = today; render(); }
   else if (t.id === 'openSet') { $('settings').open = true; $('fixPages').focus(); }
-  else if (t.id === 'prevDay' || t.id === 'nextDay') { view = ds(dn(view) + (t.id === 'nextDay' ? 1 : -1)); calYM = view.slice(0, 7); confirmId = null; render(); }
-  else if (t.id === 'prevMonth' || t.id === 'nextMonth') {
-    var y = +calYM.slice(0, 4), m = +calYM.slice(5) + (t.id === 'nextMonth' ? 1 : -1);
-    if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; }
-    calYM = y + '-' + pad(m); renderCal();
-  }
+  else if (t.id === 'prevDay' || t.id === 'nextDay') { view = ds(dn(view) + (t.id === 'nextDay' ? 1 : -1)); confirmId = null; render(); }
+  else if (t.dataset.fstep) freeStep(t.dataset.id, +t.dataset.fstep);
+  else if (t.dataset.fsave) freeSave(t.dataset.fsave);
+  else if (t.dataset.fone) freeAdd(t.dataset.fone, freeState(t.dataset.fone).last + 1);
+  else if (t.dataset.fask) { confirmId = t.dataset.fask; renderFree(); }
+  else if (t.dataset.fundo) freeUndo(t.dataset.fundo);
+  else if (t.dataset.fdelask) { confirmId = 'del:' + t.dataset.fdelask; renderFreeSet(); }
+  else if (t.dataset.fdel) freeDelete(t.dataset.fdel);
+  else if (t.dataset.fdelno) { confirmId = null; renderFreeSet(); }
   else if (t.id === 'signIn') {
     sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + location.pathname}}).then(function(r){
       if (r.error) setStatus('Giriş başlatılamadı: Supabase tarafında Google girişi açık mı kontrol et.', true);
@@ -512,12 +685,12 @@ document.addEventListener('click', function(e){
   }
   else if (t.id === 'signOut') sb.auth.signOut();
 });
-$('settings').addEventListener('toggle', function(){ if ($('settings').open) { fillForm(); msg(''); } });
+$('settings').addEventListener('toggle', function(){ if ($('settings').open) { fillForm(); msg(''); renderFreeSet(); } });
 $('setForm').addEventListener('submit', saveSettings);
 document.addEventListener('visibilitychange', function(){
   if (document.hidden) return;
   var t = todayStr();
-  if (t !== today) { if (view === today) { view = t; calYM = t.slice(0, 7); } today = t; }
+  if (t !== today) { if (view === today) view = t; today = t; }
   if (user) loadAll(); else render();   /* sekmeye dönünce başka cihazdaki işaretleri de al */
 });
 
@@ -525,6 +698,7 @@ function onSession(session){
   var u = session ? session.user : null;
   if (u && user && u.id === user.id) return;
   user = u; loaded = false; ticks = {}; pending = {}; confirmId = null;
+  frees = []; entries = {}; drafts = {}; freeMsg = {}; freeBusy = {}; freeVer++;
   $('login').hidden = !!u; $('app').hidden = !u; $('who').hidden = !u;
   $('email').textContent = u ? (u.email || '') : '';
   if (u) { setStatus('Kayıtlar yükleniyor…'); render(); loadAll(); }

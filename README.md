@@ -20,6 +20,9 @@ tutulur, giriş Google hesabıyla yapılır.
   sayfaya gelince biter.
 - Plan her gün tarihe göre ilerler; okunmayan günler "Okunmayı bekleyenler" listesinde kalır.
 
+- **Serbest okumalar:** Tarihe bağlı değildir, bekleyenlere girmez. Sayfa aralığında son okunan
+  sayfa, tekrar sayısında okunan adet kaydedilir; son kayıt geri alınabilir.
+
 Değerlerin hepsi uygulamadaki Ayarlar bölümünden değişir.
 
 ## Supabase
@@ -29,6 +32,9 @@ Proje: **QuranRead** (`abrpasmtozhehqdhsnoe`). `supabase/schema.sql` projeye uyg
 - `reading_ticks`: her satır bir işaret (`day`, `key`, `checked_at`). İşaret saati
   sunucudan gelir; istemci saati gönderemez, işareti güncelleyemez.
 - `reading_config`: kullanıcı başına tek satır ayar.
+- `free_readings`: serbest okumalar (`pages` sayfa aralığı ya da `count` tekrar sayısı).
+- `free_entries`: serbest okuma kayıtları (`from_no`–`to_no`, `logged_at` sunucudan).
+  Aynı ilerleme iki kez yazılamaz (`unique (reading_id, from_no)`).
 
 `index.html` içindeki anahtar publishable anahtardır, depoda durması sorun değildir.
 `secret` / `service_role` anahtarı bu depoya asla girmemelidir.
