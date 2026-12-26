@@ -104,3 +104,58 @@ create policy "kendi kaydini sil" on public.free_entries
 revoke all on public.free_entries from anon, authenticated;
 grant select, delete on public.free_entries to authenticated;
 grant insert (reading_id, from_no, to_no) on public.free_entries to authenticated;
+
+-- 5) Haftalık okuma: pazartesi başlar, her hafta per_week sayfa ilerler, wrap_at'ten sonra 1'e döner.
+--    Numaralar kesintisizdir: wrap_at = 757 ise 758 numarası 1. sayfadır.
+--    week_from haftasının hedefi week_start..week_end; sonraki haftalar bundan hesaplanır.
+create table public.weekly_plans (
+  id         uuid        primary key default gen_random_uuid(),
+  user_id    uuid        not null default auth.uid() references auth.users (id) on delete cascade,
+  title      text        not null check (char_length(btrim(title)) between 1 and 80),
+  start_no   integer     not null check (start_no >= 1),
+  week_from  date        not null check (extract(isodow from week_from) = 1),
+  week_start integer     not null,
+  week_end   integer     not null,
+  per_week   integer     not null check (per_week between 1 and 100),
+  wrap_at    integer     not null check (wrap_at between 1 and 10000),
+  created_at timestamptz not null default now(),
+  unique (id, user_id),
+  check (week_start >= start_no and week_end >= week_start)
+);
+create index weekly_plans_user_idx on public.weekly_plans (user_id);
+alter table public.weekly_plans enable row level security;
+create policy "kendi haftalik planini gor" on public.weekly_plans
+  for select to authenticated using (user_id = (select auth.uid()));
+create policy "kendi haftalik planini ekle" on public.weekly_plans
+  for insert to authenticated with check (user_id = (select auth.uid()));
+create policy "kendi haftalik planini guncelle" on public.weekly_plans
+  for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+revoke all on public.weekly_plans from anon, authenticated;
+grant select on public.weekly_plans to authenticated;
+grant insert (title, start_no, week_from, week_start, week_end, per_week, wrap_at) on public.weekly_plans to authenticated;
+grant update (title, week_from, week_start, week_end, per_week, wrap_at) on public.weekly_plans to authenticated;
+
+-- 6) Haftalık okuma kayıtları (free_entries ile aynı yapı).
+create table public.weekly_entries (
+  id         uuid        primary key default gen_random_uuid(),
+  user_id    uuid        not null default auth.uid(),
+  reading_id uuid        not null,
+  from_no    integer     not null check (from_no >= 1),
+  to_no      integer     not null,
+  logged_at  timestamptz not null default now(),
+  check (to_no >= from_no),
+  unique (reading_id, from_no),
+  foreign key (reading_id, user_id) references public.weekly_plans (id, user_id) on delete cascade
+);
+create index weekly_entries_user_idx on public.weekly_entries (user_id);
+create index weekly_entries_reading_idx on public.weekly_entries (reading_id, user_id);
+alter table public.weekly_entries enable row level security;
+create policy "kendi haftalik kaydini gor" on public.weekly_entries
+  for select to authenticated using (user_id = (select auth.uid()));
+create policy "kendi haftalik kaydini ekle" on public.weekly_entries
+  for insert to authenticated with check (user_id = (select auth.uid()));
+create policy "kendi haftalik kaydini sil" on public.weekly_entries
+  for delete to authenticated using (user_id = (select auth.uid()));
+revoke all on public.weekly_entries from anon, authenticated;
+grant select, delete on public.weekly_entries to authenticated;
+grant insert (reading_id, from_no, to_no) on public.weekly_entries to authenticated;

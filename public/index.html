@@ -113,12 +113,16 @@ h1{font-size:1.5rem;font-weight:700}
 .frc .one{flex:1 0 100%;font-size:1.1rem}
 .steps{display:flex;gap:8px;flex:1 1 210px}
 .steps .step{flex:1}
+.wk{flex:1 1 150px;padding:0 12px}
 .frc label{flex:1}
 .frc [data-fsave].primary{flex:1 1 200px}
 .frl{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;font-size:.88rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .frm{font-size:.88rem;color:var(--warn);font-weight:600}
 .ask{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.9rem;font-weight:600}
 .ask span{flex:1;min-width:160px}
+#week .fr{padding:0;border:0}
+.owed{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:8px 12px;font-size:.9rem;font-weight:600}
+.okay{background:var(--accent-soft);border-radius:10px;padding:8px 12px;font-size:.9rem;font-weight:600}
 #freeDone{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
 #freeDone summary{font:600 .95rem var(--body)}
 
@@ -163,6 +167,11 @@ fieldset p{grid-column:1/-1;margin:0;font-size:.85rem;color:var(--muted)}
   </div>
   <div class="tasks" id="dayTasks"></div>
   <div class="daysum" id="daySum"></div>
+</section>
+
+<section class="card" id="week" aria-label="Bu haftanın okuması">
+  <div class="dayhead"><div class="when"><div class="tag">Bu hafta</div><div class="date" id="weekDate"></div></div></div>
+  <div id="weekBody"></div>
 </section>
 
 <section class="card" id="backlog" hidden>
@@ -217,6 +226,11 @@ fieldset p{grid-column:1/-1;margin:0;font-size:.85rem;color:var(--muted)}
       <span id="setMsg" role="status"></span>
     </div>
   </form>
+  <div class="fset">
+    <h3>Haftalık okuma</h3>
+    <p class="hint">Pazartesi başlar, pazar biter. İlk sayfayı değiştirirsen takip o sayfadan yeniden başlar; eski kayıtlar silinmez.</p>
+    <div id="weekSet"></div>
+  </div>
   <div class="fset">
     <h3>Serbest okumalar</h3>
     <p class="hint">Ad ve bitişi istediğin zaman değiştirebilirsin. Başlangıç sayfası, ilk kayıttan sonra değişmez.</p>
@@ -294,6 +308,26 @@ function freeState(id){
   var last = top ? top.to_no : r.start_no - 1, total = r.end_no - r.start_no + 1;
   var done = Math.min(total, Math.max(0, last - r.start_no + 1));
   return {r: r, top: top, last: last, total: total, done: done, left: total - done, finished: done >= total};
+}
+/* Haftalık okuma: numaralar kesintisiz ilerler, sayfa numarası wrap_at'e göre bulunur (757'den sonra 758 = 1. sayfa). */
+function weekPlan(){ return frees.filter(function(r){ return r.kind === 'weekly'; }).pop() || null; }
+function monday(s){ var n = dn(s); return n - ((n + 3) % 7); }
+function pageOf(r, n){ return (n - 1) % r.wrap_at + 1; }
+function prng(r, a, b){   /* 755..760 -> 755–757, 1–3 */
+  var out = [];
+  while (a <= b) { var e = Math.min(b, a + r.wrap_at - pageOf(r, a)); out.push(rng(pageOf(r, a), pageOf(r, e))); a = e + 1; }
+  return out.join(', ');
+}
+function weekState(r, day){
+  var st = freeState(r.id), k = Math.max(0, Math.round((monday(day) - dn(r.week_from)) / 7));
+  st.s = k ? r.week_end + r.per_week * (k - 1) + 1 : r.week_start;
+  st.e = r.week_end + r.per_week * k;
+  st.size = st.e - st.s + 1;
+  st.read = Math.min(st.size, Math.max(0, st.last - st.s + 1));
+  st.owed = Math.max(0, st.s - 1 - st.last);
+  st.ahead = Math.max(0, st.last - st.e);
+  st.max = Math.max(st.e, st.last) + 4 * r.per_week;   /* tek seferde en çok dört hafta ileri: yanlış yazılan sayfaya karşı */
+  return st;
 }
 function rng(a, b){ return a === b ? String(a) : a + '–' + b; }
 /* LOGIC-END */
@@ -395,7 +429,7 @@ function renderRecent(){
   $('recent').innerHTML = all.length ? all.slice(0, 10).map(function(x){
     var d = new Date(x.at);
     if (x.free) return '<li><time datetime="' + esc(x.at) + '">' + fmtStamp.format(d) + '</time><span class="what">' + esc(x.free.title) + ': ' +
-      (x.free.kind === 'count' ? (x.b - x.a + 1) + ' kez (toplam ' + x.b + ')' : 'sayfa ' + rng(x.a, x.b)) + '</span></li>';
+      (x.free.kind === 'count' ? (x.b - x.a + 1) + ' kez (toplam ' + x.b + ')' : 'sayfa ' + (x.free.kind === 'weekly' ? prng(x.free, x.a, x.b) : rng(x.a, x.b))) + '</span></li>';
     var late = localDay(d) !== x.day;
     return '<li><time datetime="' + x.at + '">' + fmtStamp.format(d) + '</time><span class="what">' + keyLabel(x.day, x.key) +
       (late ? ' <span class="late">(' + f(fmtDM, x.day) + ' gününün okuması)</span>' : '') + '</span>' +
@@ -427,13 +461,18 @@ function draftOf(st){   /* kaydedilmemiş giriş; geçersizse null */
   var v = drafts[st.r.id];
   if (v == null || v === '') return null;
   v = Number(v);
+  if (st.r.kind === 'weekly') {
+    if (!Number.isInteger(v) || v < 1 || v > st.r.wrap_at) return null;
+    var n = st.last + 1 + ((v - pageOf(st.r, st.last + 1)) % st.r.wrap_at + st.r.wrap_at) % st.r.wrap_at;
+    return n <= weekState(st.r, today).max ? n : null;
+  }
   if (st.r.kind === 'count') v += st.last;
   return Number.isInteger(v) && v > st.last && v <= st.r.end_no ? v : null;
 }
 function saveLabel(st){
   var d = draftOf(st);
   if (st.r.kind === 'count') return 'Ekle';
-  return d ? rng(st.last + 1, d) + ' kaydet (' + (d - st.last) + ' sayfa)' : 'Kaydet';
+  return d ? (st.r.kind === 'weekly' ? prng(st.r, st.last + 1, d) : rng(st.last + 1, d)) + ' kaydet (' + (d - st.last) + ' sayfa)' : 'Kaydet';
 }
 function freeCard(r){
   var st = freeState(r.id), cnt = r.kind === 'count', busy = !!freeBusy[r.id] || !loaded, dis = busy ? ' disabled' : '', id = r.id;
@@ -449,19 +488,41 @@ function freeCard(r){
       '<div class="steps">' + [1, 2, 5, 10].map(function(n){ return '<button class="step" type="button" data-fstep="' + n + '" data-id="' + id + '"' + dis + '>+' + n + '</button>'; }).join('') + '</div>';
     h += '<button class="' + (cnt ? 'ghost' : 'primary') + '" type="button" id="fs-' + id + '" data-fsave="' + id + '"' + (busy || !draftOf(st) ? ' disabled' : '') + '>' + saveLabel(st) + '</button></div>';
   }
-  if (freeBusy[id]) h += '<div class="frl">Kaydediliyor…</div>';
-  else if (st.top) {
-    var what = cnt ? (st.top.to_no - st.top.from_no + 1) + ' kez' : 'sayfa ' + rng(st.top.from_no, st.top.to_no), when = fmtStamp.format(new Date(st.top.logged_at));
-    if (confirmId === 'free:' + id) h += '<div class="ask"><span>Son kayıt (' + what + ', ' + when + ') geri alınsın mı?</span><button class="danger" type="button" data-fundo="' + id + '">Geri al</button><button class="ghost" type="button" data-cancel="1">Vazgeç</button></div>';
-    else h += '<div class="frl"><span>Son kayıt: ' + what + ' · ' + when + '</span><button class="link" type="button" data-fask="free:' + id + '">Geri al</button></div>';
-  }
+  h += lastLine(st, id, !st.top ? '' : cnt ? (st.top.to_no - st.top.from_no + 1) + ' kez' : 'sayfa ' + rng(st.top.from_no, st.top.to_no));
   if (freeMsg[id]) h += '<div class="frm" role="alert">' + freeMsg[id] + '</div>';
   return h + '</div>';
 }
+function lastLine(st, id, what){
+  if (freeBusy[id]) return '<div class="frl">Kaydediliyor…</div>';
+  if (!st.top) return '';
+  var when = fmtStamp.format(new Date(st.top.logged_at));
+  if (confirmId === 'free:' + id) return '<div class="ask"><span>Son kayıt (' + what + ', ' + when + ') geri alınsın mı?</span><button class="danger" type="button" data-fundo="' + id + '">Geri al</button><button class="ghost" type="button" data-cancel="1">Vazgeç</button></div>';
+  return '<div class="frl"><span>Son kayıt: ' + what + ' · ' + when + '</span><button class="link" type="button" data-fask="free:' + id + '">Geri al</button></div>';
+}
+function renderWeek(){
+  var r = weekPlan(), m = monday(today);
+  $('weekDate').textContent = f(fmtDM, ds(m)) + ' – ' + f(fmtDM, ds(m + 6));
+  if (!r) { $('weekBody').innerHTML = '<div class="empty">' + (loaded ? 'Haftalık okuma belirlenmedi. Ayarlar bölümünden ekleyebilirsin.' : 'Yükleniyor…') + '</div>'; return; }
+  var st = weekState(r, today), id = r.id, busy = !!freeBusy[id] || !loaded, dis = busy ? ' disabled' : '', full = st.last >= st.e;
+  var h = '<div class="fr"><div class="frh"><div><h3>' + esc(r.title) + '</h3><div class="sub">Sayfa ' + prng(r, st.s, st.e) + ' · ' + st.read + ' / ' + st.size + ' okundu</div></div>' +
+    '<div class="frn"><small>Sıradaki sayfa</small><b>' + pageOf(r, st.last + 1) + '</b></div></div>' +
+    '<div class="bar" role="img" aria-label="' + st.read + ' / ' + st.size + '"><i style="width:' + (st.read / st.size * 100).toFixed(1) + '%"></i></div>';
+  if (st.owed) h += '<div class="owed">' + (st.owed > r.per_week ? 'Önceki haftalardan' : 'Geçen haftadan') + ' kalan: sayfa ' + prng(r, st.last + 1, st.s - 1) + ' (' + st.owed + ' sayfa)</div>';
+  if (full) h += '<div class="okay">Bu haftanın okuması tamam.' + (st.ahead ? ' Gelecek haftadan ' + st.ahead + ' sayfa okundu.' : '') + '</div>';
+  h += '<div class="frc"><label for="fi-' + id + '">Son okuduğum sayfa</label><input id="fi-' + id + '" data-fi="' + id + '" type="number" inputmode="numeric" min="1" max="' + r.wrap_at + '" value="' + (drafts[id] == null ? '' : esc(drafts[id])) + '"' + dis + '><div class="steps">' +
+    [1, 2, 5].map(function(n){ return '<button class="step" type="button" data-fstep="' + n + '" data-id="' + id + '"' + dis + '>+' + n + '</button>'; }).join('') + '</div>' +
+    (full ? '' : '<button class="step wk" type="button" data-fweek="' + id + '"' + dis + '>Haftayı tamamla</button>') +
+    '<button class="primary" type="button" id="fs-' + id + '" data-fsave="' + id + '"' + (busy || !draftOf(st) ? ' disabled' : '') + '>' + saveLabel(st) + '</button></div>';
+  h += lastLine(st, id, st.top ? 'sayfa ' + prng(r, st.top.from_no, st.top.to_no) : '');
+  if (freeMsg[id]) h += '<div class="frm" role="alert">' + freeMsg[id] + '</div>';
+  $('weekBody').innerHTML = h + '</div>';
+}
 function renderFree(){
   var a = document.activeElement, fid = a && a.dataset && a.dataset.fi ? a.id : null;
-  var open = frees.filter(function(r){ return !freeState(r.id).finished; }), done = frees.filter(function(r){ return freeState(r.id).finished; });
-  $('freeList').innerHTML = open.map(freeCard).join('') || '<div class="empty">' + (!loaded ? 'Yükleniyor…' : frees.length ? 'Hepsi tamamlandı.' : 'Henüz serbest okuma yok. Ayarlar bölümünden ekleyebilirsin.') + '</div>';
+  renderWeek();
+  var list = frees.filter(function(r){ return r.kind !== 'weekly'; });
+  var open = list.filter(function(r){ return !freeState(r.id).finished; }), done = list.filter(function(r){ return freeState(r.id).finished; });
+  $('freeList').innerHTML = open.map(freeCard).join('') || '<div class="empty">' + (!loaded ? 'Yükleniyor…' : list.length ? 'Hepsi tamamlandı.' : 'Henüz serbest okuma yok. Ayarlar bölümünden ekleyebilirsin.') + '</div>';
   $('freeDone').hidden = !done.length;
   $('freeDoneSum').textContent = 'Tamamlananlar (' + done.length + ')';
   $('freeDoneList').innerHTML = done.map(freeCard).join('');
@@ -469,14 +530,18 @@ function renderFree(){
 }
 function freeStep(id, n){
   var st = freeState(id), cur = draftOf(st) || st.last;
-  drafts[id] = String(Math.min(st.r.end_no, cur + n)); freeMsg[id] = ''; renderFree();
+  if (st.r.kind === 'weekly') drafts[id] = String(pageOf(st.r, Math.min(weekState(st.r, today).max, cur + n)));
+  else drafts[id] = String(Math.min(st.r.end_no, cur + n));
+  freeMsg[id] = ''; renderFree();
 }
+function weekFill(id){ var r = freeById(id); drafts[id] = String(pageOf(r, weekState(r, today).e)); freeMsg[id] = ''; renderFree(); }
+function entTable(id){ return freeById(id).kind === 'weekly' ? 'weekly_entries' : 'free_entries'; }
 function freeSave(id){ var to = draftOf(freeState(id)); if (to) freeAdd(id, to); }
 function freeAdd(id, to){
   var st = freeState(id);
   if (freeBusy[id] || !loaded || to <= st.last || to > st.r.end_no) return;
   freeBusy[id] = true; freeMsg[id] = ''; confirmId = null; renderFree();
-  sb.from('free_entries').insert({reading_id: id, from_no: st.last + 1, to_no: to}).select('id,from_no,to_no,logged_at').single().then(function(r){
+  sb.from(entTable(id)).insert({reading_id: id, from_no: st.last + 1, to_no: to}).select('id,from_no,to_no,logged_at').single().then(function(r){
     delete freeBusy[id]; freeVer++;
     if (r.error) {
       /* 23505: bu ilerleme başka bir cihazdan zaten yazılmış */
@@ -492,7 +557,7 @@ function freeUndo(id){
   var st = freeState(id);
   if (freeBusy[id] || !st.top) return;
   freeBusy[id] = true; freeMsg[id] = ''; confirmId = null; renderFree();
-  sb.from('free_entries').delete().eq('id', st.top.id).then(function(r){
+  sb.from(entTable(id)).delete().eq('id', st.top.id).then(function(r){
     delete freeBusy[id]; freeVer++;
     if (r.error) freeMsg[id] = 'Geri alınamadı. Bağlantını kontrol edip yeniden dene.';
     else entries[id] = entries[id].filter(function(e){ return e.id !== st.top.id; });
@@ -504,7 +569,8 @@ function freeUndo(id){
 function fld(lab, name, val, attr){ return '<label class="f">' + lab + '<input name="' + name + '" value="' + esc(val) + '" ' + (attr || '') + '></label>'; }
 var NUM = 'type="number" inputmode="numeric" min="1" max="100000"';
 function renderFreeSet(note, err){
-  $('freeSet').innerHTML = frees.map(function(r){
+  renderWeekSet();
+  $('freeSet').innerHTML = frees.filter(function(r){ return r.kind !== 'weekly'; }).map(function(r){
     var st = freeState(r.id), del = confirmId === 'del:' + r.id;
     return '<form data-fedit="' + r.id + '" novalidate>' + '<div class="wide">' + fld('Ad', 'title', r.title, 'maxlength="80" autocomplete="off"') + '</div>' +
       (r.kind === 'pages' ? fld('İlk sayfa', 'start', r.start_no, NUM + (st.top ? ' disabled' : '')) + fld('Son sayfa', 'end', r.end_no, NUM) : fld('Kaç kez', 'end', r.end_no, NUM)) +
@@ -515,6 +581,41 @@ function renderFreeSet(note, err){
     fld('İlk sayfa', 'start', '', NUM) + fld('Son sayfa', 'end', '', NUM) + '<div class="wide"><button class="primary" type="submit">Ekle</button></div></form>' +
     '<div id="freeSetMsg" role="status" class="' + (err ? 'frm' : 'hint') + '">' + (note || '') + '</div>';
 }
+var WCOLS = 'id,title,start_no,week_from,week_start,week_end,per_week,wrap_at';
+function weekRow(d){ return Object.assign({kind: 'weekly', end_no: 1e9}, d); }
+function renderWeekSet(note){
+  var r = weekPlan(), st = r && weekState(r, today);
+  $('weekSet').innerHTML = '<form id="weekForm" novalidate><div class="wide">' + fld('Ad', 'title', r ? r.title : '', 'maxlength="80" autocomplete="off"') + '</div>' +
+    fld('Bu hafta ilk sayfa', 'a', r ? pageOf(r, st.s) : '', NUM) + fld('Bu hafta son sayfa', 'b', r ? pageOf(r, st.e) : '', NUM) +
+    fld('Sonraki haftalarda sayfa', 'per', r ? r.per_week : 7, NUM) + fld('Kitabın son sayfası', 'wrap', r ? r.wrap_at : '', NUM) +
+    '<div class="wide"><button class="ghost" type="submit">Kaydet</button></div></form><div id="weekSetMsg" role="status" class="hint">' + (note || '') + '</div>';
+}
+function weekForm(ev){
+  var fm = ev.target; if (fm.id !== 'weekForm') return;
+  ev.preventDefault();
+  if (!loaded || freeBusy.set) return;
+  function say(t, err){ var e = $('weekSetMsg'); e.textContent = t; e.className = err ? 'frm' : 'hint'; }
+  var v = {}, r = weekPlan(), st = r && weekState(r, today), title = fm.elements.title.value.trim();
+  ['a', 'b', 'per', 'wrap'].forEach(function(k){ v[k] = Number(fm.elements[k].value); });
+  if (!title) return say('Okumaya bir ad ver.', true);
+  if (!Number.isInteger(v.wrap) || v.wrap < 1 || v.wrap > 10000) return say('Kitabın son sayfasını gir.', true);
+  if (![v.a, v.b].every(function(n){ return Number.isInteger(n) && n >= 1 && n <= v.wrap; })) return say('Bu haftanın ilk ve son sayfası 1 ile ' + v.wrap + ' arasında olmalı.', true);
+  if (!Number.isInteger(v.per) || v.per < 1 || v.per > 100) return say('Haftalık sayfa sayısı 1 ile 100 arasında olmalı.', true);
+  var len = ((v.b - v.a) % v.wrap + v.wrap) % v.wrap + 1;
+  if (len > 100) return say('Bu haftanın ilk ve son sayfasını kontrol et: aralık ' + len + ' sayfa.', true);
+  /* ilk sayfa aynıysa plan yerinde güncellenir ve ilerleme korunur; değiştiyse yeni plan başlar */
+  var same = r && v.a === pageOf(r, st.s) && (v.wrap === r.wrap_at || Math.max(st.e, st.last) <= Math.min(v.wrap, r.wrap_at));
+  var base = same ? st.s : v.a, d = {title: title, week_from: ds(monday(today)), week_start: base, week_end: base + len - 1, per_week: v.per, wrap_at: v.wrap};
+  if (!same) d.start_no = base;
+  freeBusy.set = true; say('Kaydediliyor…');
+  (same ? sb.from('weekly_plans').update(d).eq('id', r.id) : sb.from('weekly_plans').insert(d)).select(WCOLS).single().then(function(res){
+    delete freeBusy.set; freeVer++;
+    if (res.error) return say('Kaydedilemedi. Bağlantını kontrol edip yeniden dene.', true);
+    if (same) frees = frees.map(function(x){ return x.id === r.id ? weekRow(res.data) : x; }); else frees.push(weekRow(res.data));
+    render(); renderWeekSet('Kaydedildi.');
+  });
+}
+document.addEventListener('submit', weekForm);
 function freeSetMsg(t, err){ var e = $('freeSetMsg'); e.textContent = t; e.className = err ? 'frm' : 'hint'; }
 function freeForm(ev){
   var fm = ev.target, id = fm.dataset.fedit;
@@ -572,7 +673,9 @@ function loadAll(){
     all(function(){ return sb.from('reading_ticks').select('day,key,checked_at').order('day').order('key'); }, 0, []),
     sb.from('reading_config').select('data').maybeSingle().then(function(r){ if (r.error) throw r.error; return r.data; }),
     all(function(){ return sb.from('free_readings').select('id,title,kind,start_no,end_no').order('created_at').order('id'); }, 0, []),
-    all(function(){ return sb.from('free_entries').select('id,reading_id,from_no,to_no,logged_at').order('reading_id').order('from_no'); }, 0, [])
+    all(function(){ return sb.from('free_entries').select('id,reading_id,from_no,to_no,logged_at').order('reading_id').order('from_no'); }, 0, []),
+    all(function(){ return sb.from('weekly_plans').select(WCOLS).order('created_at').order('id'); }, 0, []),
+    all(function(){ return sb.from('weekly_entries').select('id,reading_id,from_no,to_no,logged_at').order('reading_id').order('from_no'); }, 0, [])
   ]).then(function(res){
     var next = {};
     res[0].forEach(function(r){
@@ -583,12 +686,12 @@ function loadAll(){
     cfg = res[1] && res[1].data ? norm(res[1].data) : JSON.parse(JSON.stringify(DEF));
     if (ver === freeVer && !Object.keys(freeBusy).length) {   /* yükleme sürerken kayıt yapıldıysa eski listeyi yazma */
       var es = {};
-      res[3].forEach(function(e){ (es[e.reading_id] = es[e.reading_id] || []).push(e); });
-      frees = res[2]; entries = es;
+      res[3].concat(res[5]).forEach(function(e){ (es[e.reading_id] = es[e.reading_id] || []).push(e); });
+      frees = res[2].concat(res[4].map(weekRow)); entries = es;
     }
     loaded = true; setStatus(''); render();
     if ($('settings').open && !$('setForm').contains(document.activeElement)) fillForm();
-    if ($('settings').open && !$('freeSet').contains(document.activeElement)) renderFreeSet();
+    if ($('settings').open && !$('freeSet').contains(document.activeElement) && !$('weekSet').contains(document.activeElement)) renderFreeSet();
   }).catch(function(){
     setStatus('Kayıtlar yüklenemedi. Bağlantını kontrol edip sayfayı yenile.', true);
   });
@@ -671,6 +774,7 @@ document.addEventListener('click', function(e){
   else if (t.id === 'openSet') { $('settings').open = true; $('fixPages').focus(); }
   else if (t.id === 'prevDay' || t.id === 'nextDay') { view = ds(dn(view) + (t.id === 'nextDay' ? 1 : -1)); confirmId = null; render(); }
   else if (t.dataset.fstep) freeStep(t.dataset.id, +t.dataset.fstep);
+  else if (t.dataset.fweek) weekFill(t.dataset.fweek);
   else if (t.dataset.fsave) freeSave(t.dataset.fsave);
   else if (t.dataset.fone) freeAdd(t.dataset.fone, freeState(t.dataset.fone).last + 1);
   else if (t.dataset.fask) { confirmId = t.dataset.fask; renderFree(); }
